@@ -81,7 +81,13 @@ class Core(mra_lib.Core):
     # and leave the D-pad / left stick / arrows to the trackball.
     JOY_ON_RIGHT = {"snakepit", "sentetst"}
 
+    BUTTON_NAMES = {"minigolf": {"BUTTON1": "Tee Select"}}      # owner 2026-12-19; keyed by parent, MAME leaves these unnamed
+
     def port_fixup(self, g, ports):
+        names = self.BUTTON_NAMES.get(g["parent"] or g["name"], {})
+        if names:
+            ports = {tag: [dict(f, name=names[f["type"]]) if f["kind"] == "input" and f["type"] in names else f for f in fs]
+                     for tag, fs in ports.items()}
         for tag in self.AN_TAGS:
             if any(f["kind"] == "input" and f["type"].startswith("BUTTON") for f in ports.get(tag, [])):
                 ports["D" + tag] = ports.pop(tag)

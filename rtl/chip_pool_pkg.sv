@@ -411,6 +411,7 @@ typedef struct packed {
     logic        ce;
     logic        nmi_n;
     logic  [7:0] ext_din;
+    logic        irq_n;      // external /IRQ pin (rp2a03 EXT_IRQ = 1; ignored with EXT_IRQ = 0, the default): 1 = idle
 } rp2a03_i_t;
 
 typedef struct packed {
@@ -434,7 +435,7 @@ typedef struct packed {
 typedef struct packed {
     logic        rst_n;
     logic        por;
-    logic  [2:0] model;     // run-time MODEL (0 2C02, 1 2C03B, 2 2C04, 3-6 2C05-01..04) when the wrapper's MODEL_RT = 1
+    logic  [2:0] model;     // run-time MODEL (0 2C02, 1 2C03B, 2 2C04, 3-6 2C05-01..04, 7 2C04 clone) when MODEL_RT = 1
     logic        ce_m;
     logic        cs;
     logic  [2:0] a;
@@ -474,7 +475,31 @@ typedef struct packed {
     logic        csync;
     logic        pix_ce;
     logic        in_picture;
+    logic [13:0] la_addr;    // CHR look-ahead: address of a coming pattern fetch (3-5 dots ahead), or v after $2006 / $2007
+    logic        la_valid;   // one-clock pulse: la_addr is new
+    logic        la_cpu;     // 1: la_addr is v for the next $2007 buffer refill (not a rendering fetch)
+    logic        cpu_rd;     // the PPU-bus read in progress is the $2007 buffer refill
 } rp2c0x_o_t;
+
+// RP5H01 security PROM (rtl/rodimus/rp5h01, ours). por = power-on (counter 0, 6-bit mode), ce_n = /CE (low = enabled;
+// while high every pin is ignored and both outputs read 1), reset (0->1 clears the counter), clock (1->0 counts),
+// test (1 = 7-bit counter mode); rom_we / rom_a / rom_d = the 16 PROM bytes (MRA, 128-bit overdump).
+// o: data = bit (7 - counter[2:0]) of byte (counter & mode) >> 3, counter = counter bit 5
+typedef struct packed {
+    logic        por;
+    logic        ce_n;
+    logic        reset;
+    logic        clock;
+    logic        test;
+    logic        rom_we;
+    logic  [3:0] rom_a;
+    logic  [7:0] rom_d;
+} rp5h01_i_t;
+
+typedef struct packed {
+    logic        data;
+    logic        counter;
+} rp5h01_o_t;
 
 // Williams special chip / blitter (rtl/rodimus/williams_sc): remap_* go to the dispatcher's remap PROM block
 typedef struct packed {
